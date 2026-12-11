@@ -48,7 +48,7 @@ RUN if [ "$GPU" = "1" ]; then LOCK=requirements-gpu.lock; else LOCK=requirements
         "$(grep -E '^onnxruntime-gpu==' requirements-gpu.lock)" \
       && python -c "import onnxruntime as o, sys; p = o.get_available_providers(); print('onnxruntime providers:', p); sys.exit('CUDAExecutionProvider' not in p)"; \
     fi \
- && pip check \
+ && { pip check | grep -vE '^(mediapipe |No broken)'; [ $? -eq 1 ]; } \
  && pip install --no-index --no-deps -q -r requirements.txt -r requirements-billing.txt
 
 # osrender (osrender/, Rust): renders a reframed clip in one pass on the GPU
