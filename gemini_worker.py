@@ -229,6 +229,63 @@ answer false.
 """
 
 
+# --- Niche profile: Islamic dakwah (Ahlus Sunnah wal Jama'ah) -----------------
+# Enabled with CLIP_PROFILE=dakwah. Appended to the score and detail prompts and
+# stated to override the generic "viral" rules above it.
+DAKWAH_SCORE_ADDENDUM = """
+
+NICHE OVERRIDE — ISLAMIC DAKWAH (kajian, khutbah, ceramah, Ahlus Sunnah wal Jama'ah).
+These rules REPLACE any conflicting rule above, including the 2-second test,
+conflict, outrage and surprise:
+- Score HIGH (70+) a window that is a COMPLETE, self-contained teaching: a
+  question and its answer, a lesson with its dalil (ayat or hadith) and
+  explanation, a practical nasihat, or a kisah with its lesson (faedah).
+- Score LOW (under 30): greetings, khutbah opening formulas (hamdalah, shalawat,
+  wasiat takwa) and closing doa unless they are the whole point, announcements,
+  fundraising, housekeeping, repeated points, and rambling transitions.
+- A window that states a hukum or fatwa WITHOUT its conditions, exceptions or
+  evidence is risky out of context: score it lower unless the window includes
+  them.
+- Do NOT reward sensationalism, polemic, takfir, mockery, or attacks on named
+  people or groups. Calm, clear, beneficial teaching is what ranks highest.
+- Clear opening: the window should begin with the question or the main point
+  stated plainly, not a pronoun or a continuation of the previous point.
+"""
+
+DAKWAH_DETAIL_ADDENDUM = """
+
+NICHE OVERRIDE — ISLAMIC DAKWAH (kajian, khutbah, ceramah, Ahlus Sunnah wal Jama'ah).
+These rules REPLACE any conflicting rule above (HOOK PLAYBOOK, 2-second rule,
+viral copywriting style):
+- Each clip must be ONE complete teaching: begin where the point or question
+  begins, end only after the explanation or conclusion is finished. If that needs
+  more time, use up to the maximum length. Never start or end mid-sentence.
+- Never cut a hukum or fatwa from its conditions, exceptions or evidence. Never
+  end a clip inside an ayat or hadith quotation or before its explanation. If a
+  clip would change meaning heard alone, move the start earlier or skip it.
+- Skip: openings/closings formulas, announcements, fundraising, and polemic
+  against named people or groups. No sensationalism.
+- HOOK / TITLE STYLE: calm, respectful, accurate. NO clickbait, NO ALL CAPS, NO
+  "POV", NO shock or outrage patterns, NO fake claims. At most one emoji, usually
+  none. Good hooks are the question being answered or the faedah itself, e.g.
+  "Apa hukum ...?", "3 sebab doa tidak dikabulkan", "Kisah ... dan pelajarannya".
+- Do not invent or paraphrase the words of Allah, the Prophet (shallallahu
+  'alaihi wasallam) or scholars. Mention only what is actually said in the
+  transcript. Keep Arabic terms and names exactly as spoken.
+- Descriptions: 1-2 plain sentences summarising the faedah, then 3-5 relevant
+  hashtags (for example #kajiansunnah #dakwah #nasihat), no hashtag spam. You may
+  end with "Semoga bermanfaat."
+"""
+
+
+def _niche_addendum(mode: str) -> str:
+    """Extra prompt text for CLIP_PROFILE (currently only "dakwah")."""
+    profile = os.environ.get("CLIP_PROFILE", "").strip().lower()
+    if profile == "dakwah":
+        return DAKWAH_SCORE_ADDENDUM if mode == "score" else DAKWAH_DETAIL_ADDENDUM
+    return ""
+
+
 def _configure_stdio() -> None:
     for stream_name in ("stdout", "stderr"):
         stream = getattr(sys, stream_name, None)
@@ -623,6 +680,7 @@ def main() -> int:
         fmt["min_clips"], fmt["max_clips"] = clip_count_targets(len(payload.get("windows") or []))
         fmt["min_secs"], fmt["max_secs"] = clip_duration_bounds()
     prompt = template.format(**fmt)
+    prompt += _niche_addendum(args.mode)
 
     _log(f"🤖 Gemini worker request: mode={args.mode} strategy={args.strategy} model={model_name} items={len(payload.get('windows', []))}")
     response = client.models.generate_content(
