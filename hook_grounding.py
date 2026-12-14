@@ -158,6 +158,7 @@ def reground(clip_path, clip, transcript, start, end) -> Optional[dict]:
         if not frames:
             return None
         language = str((transcript or {}).get("language") or "unknown")
+        language = os.environ.get("COPY_LANGUAGE", "").strip() or language
         prompt = gemini_worker.GROUNDED_HOOK_PROMPT.format(
             language=language,
             current_hook=clip.get("viral_hook_text") or "",

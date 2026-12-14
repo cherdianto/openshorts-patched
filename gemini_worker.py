@@ -606,6 +606,9 @@ def main() -> int:
     client = genai.Client(api_key=api_key)
     config = _config_for_strategy(args.strategy, args.mode, model_name)
     language = str(payload.get("language") or "unknown")
+    # COPY_LANGUAGE forces the language of titles/descriptions/hooks (e.g. "Bahasa Indonesia")
+    # regardless of the spoken language.
+    language = os.environ.get("COPY_LANGUAGE", "").strip() or language
 
     template = SCORE_PROMPT_TEMPLATE if args.mode == "score" else DETAIL_PROMPT_TEMPLATE
     fmt = {
